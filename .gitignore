@@ -1,0 +1,10 @@
+__pycache__/
+openvadl/
+llvm-project/
+build/
+generated/
+llc
+llc.xz
+*.json
+notes.md
+artifacts/

@@ -1,0 +1,113 @@
+name: Build compilers
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Build only this one, for example master or pr-1272'
+        default: ''
+      again:
+        description: 'Also try commits again that could not be built'
+        type: boolean
+        default: false
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Which compilers are missing?
+  plan:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: write
+    outputs:
+      build: ${{ steps.plan.outputs.build }}
+      changed: ${{ steps.plan.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: python3 plan.py >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ONLY: ${{ inputs.only }}
+          AGAIN: ${{ inputs.again }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wanted
+          path: wanted.json
+          retention-days: 3
+      # GitHub switches a schedule off after 60 days without a commit. Switching it on again restarts that time.
+      - run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # This job runs code from OpenVADL's pull requests, so it may only read.
+  build:
+    needs: plan
+    if: needs.plan.outputs.build != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.build) }}
+    name: ${{ matrix.version }} (${{ matrix.processor }})
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: OpenVADL/openvadl
+          ref: ${{ matrix.commit }}
+          path: openvadl
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache ninja-build clang-18 lld-18
+      # LLVM itself is the same in every build, so only the generated part is compiled again.
+      - uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.processor }}-${{ matrix.commit }}
+          restore-keys: ccache-${{ matrix.processor }}-
+      - run: ./build.sh openvadl ${{ matrix.processor }}
+        env:
+          CCACHE_DIR: ${{ github.workspace }}/.ccache
+      - uses: actions/cache/save@v4
+        if: matrix.version == 'master'
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.processor }}-${{ matrix.commit }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llc-${{ matrix.processor }}-${{ matrix.version }}
+          path: llc.xz
+          compression-level: 0
+          retention-days: 3
+
+  # Puts the new compilers into the release "builds" and removes those of closed pull requests.
+  publish:
+    needs: [plan, build]
+    if: ${{ !cancelled() && needs.plan.outputs.changed == 'true' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - run: python3 publish.py
+        env:
+          BUILD: ${{ needs.plan.outputs.build }}
+          GH_TOKEN: ${{ github.token }}
