@@ -12,7 +12,8 @@ The results are in the release [builds](../../releases/tag/builds). This is not 
 
 - Only pull requests that change the compiler generator (`lcb`, `gcb`) are built, and only from OpenVADL's own repository, not from forks.
 - A pull request is built as it is, without merging master into it first.
-- If a commit cannot be built, the last working compiler stays, and the release says so. To try again: Actions, "Build compilers",
+- If a commit cannot be built, the last working compiler stays, and the release says so. The next two hours try it again.
+  To try even more often: Actions, "Build compilers",
   "Run workflow", with "again" switched on.
 
 The scripts are free to use for anything. The compilers consist of LLVM ([Apache 2.0 with LLVM exceptions](https://llvm.org/LICENSE.txt))

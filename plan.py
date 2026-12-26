@@ -23,7 +23,8 @@ old = {(e["version"], e["processor"]): e for e in published()}
 only, again = os.environ.get("ONLY"), os.environ.get("AGAIN") == "true"
 def missing(w):
     e = old.get((w["version"], w["processor"]), {})
-    return w["commit"] != e.get("commit" if again else "tried")
+    if e.get("commit") == w["commit"]: return False
+    return again or e.get("tried") != w["commit"] or e.get("tries", 0) < 3  # a failed build gets three chances
 build = [dict(version=w["version"], processor=w["processor"], commit=w["commit"]) for w in wanted if missing(w) and only in (None, "", w["version"])]
 same = {(k, e["title"]) for k, e in old.items()} == {((w["version"], w["processor"]), w["title"]) for w in wanted}
 print("build=" + json.dumps(build))

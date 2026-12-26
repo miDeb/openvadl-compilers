@@ -9,10 +9,11 @@ build = {(b["version"], b["processor"]) for b in json.loads(os.environ["BUILD"])
 index, new = [], []
 for w in wanted:
     key = w["version"], w["processor"]; before = old.get(key, {})
-    entry = {"version": w["version"], "title": w["title"], "processor": w["processor"], "commit": before.get("commit"), "tried": before.get("tried"),
+    entry = {"version": w["version"], "title": w["title"], "processor": w["processor"], "commit": before.get("commit"), "tried": before.get("tried"), "tries": before.get("tries", 0),
              "file": before.get("file"), "sha256": before.get("sha256")}
     if key in build:
-        entry["tried"] = w["commit"]     # if it could not be built, the last one that worked stays
+        # if it could not be built, the last one that worked stays
+        entry.update(tried=w["commit"], tries=1 + (entry["tries"] if entry["tried"] == w["commit"] else 0))
         built = Path(f"artifacts/llc-{w['processor']}-{w['version']}/llc.xz")
         if built.exists():
             entry.update(commit=w["commit"], file=f"llc-{w['processor']}-{w['version']}-{w['commit'][:9]}.xz", sha256=hashlib.sha256(built.read_bytes()).hexdigest())

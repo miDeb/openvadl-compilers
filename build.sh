@@ -10,7 +10,12 @@ case "$2" in
 esac
 
 echo "::group::OpenVADL"
-(cd "$OPENVADL" && ./gradlew --no-daemon --console=plain :vadl-cli:installDist)
+# Downloads fail now and then ("too many requests"), so try up to three times
+for pause in 60 180 0; do
+  if (cd "$OPENVADL" && ./gradlew --no-daemon --console=plain :vadl-cli:installDist); then break; fi
+  [ $pause != 0 ] || exit 1
+  sleep $pause
+done
 LIB="$OPENVADL/vadl-cli/build/install/openvadl/lib"
 rm -rf generated
 (cd "$OPENVADL" && java --enable-native-access=ALL-UNNAMED -Xmx8g -cp "$LIB/*" -Djava.library.path="$LIB" \
