@@ -14,7 +14,7 @@ def versions():
         # Not from forks: these compilers run on other people's computers, so only people who may write to OpenVADL
         if p["repo"] != OPENVADL: continue
         files = gh("api", "--paginate", f"repos/{OPENVADL}/pulls/{p['number']}/files?per_page=100", "--jq", ".[].filename")
-        if any(GENERATOR.match(f) for f in files.splitlines()): yield f"pr-{p['number']}", f"#{p['number']} {p['title']}", p["sha"]
+        if any(GENERATOR.match(f) for f in files.splitlines()): yield f"pr-{p['number']}", f"PR {p['number']} {p['title'].replace('@', '')}", p["sha"]
 
 wanted = [dict(version=v, title=t, commit=c, processor=p) for v, t, c in versions() for p in PROCESSORS]
 json.dump(wanted, open("wanted.json", "w"), indent=1)
