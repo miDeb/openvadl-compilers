@@ -76,7 +76,9 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: |  # 21 for old releases, the last one is the normal one
+            21
+            25
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache ninja-build clang-18 lld-18
       # LLVM itself is the same in every build, so only the generated part is compiled again.
       - uses: actions/cache/restore@v6

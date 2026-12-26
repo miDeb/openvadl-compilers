@@ -9,6 +9,11 @@ case "$2" in
   *) echo "riscv64 or aarch64"; exit 1 ;;
 esac
 
+# What was different in older versions: the folder of the processors, Java, LLVM
+[ -e "$OPENVADL/$SPEC" ] || SPEC="vadl/test/resources/testSource/$SPEC"
+if grep -q "gradle-8" "$OPENVADL/gradle/wrapper/gradle-wrapper.properties"; then export JAVA_HOME="$JAVA_HOME_21_X64" PATH="$JAVA_HOME_21_X64/bin:$PATH"; fi
+LLVM="$(grep -oE "llvmorg-[0-9.]+" "$OPENVADL/vadl/main/resources/templates/lcb/LcbMakeFile" | head -1)"
+
 echo "::group::OpenVADL"
 # Downloads fail now and then ("too many requests"), so try up to three times
 for pause in 60 180 0; do
@@ -24,7 +29,7 @@ echo "::endgroup::"
 
 echo "::group::LLVM"
 if [ ! -d llvm-project ]; then
-  git clone -q --depth 1 --branch llvmorg-19.1.7 --filter=blob:none --sparse https://github.com/llvm/llvm-project.git
+  git clone -q --depth 1 --branch "$LLVM" --filter=blob:none --sparse https://github.com/llvm/llvm-project.git
   git -C llvm-project sparse-checkout set llvm cmake third-party
 fi
 cp -r generated/lcb/llvm/. llvm-project/llvm/

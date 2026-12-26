@@ -1,4 +1,4 @@
-"""Compares OpenVADL's master and its open pull requests with what is published.
+"""Compares OpenVADL's master, its open pull requests and its releases with what is published.
 
 Writes wanted.json (all compilers there should be) and prints what has to be built, for the workflow."""
 import json, os, re, sys
@@ -15,8 +15,12 @@ def versions():
         if p["repo"] != OPENVADL: continue
         files = gh("api", "--paginate", f"repos/{OPENVADL}/pulls/{p['number']}/files?per_page=100", "--jq", ".[].filename")
         if any(GENERATOR.match(f) for f in files.splitlines()): yield f"pr-{p['number']}", f"PR {p['number']} {p['title'].replace('@', '')}", p["sha"]
+    for tag in gh("api", "--paginate", f"repos/{OPENVADL}/releases?per_page=100", "--jq", ".[] | select(.draft | not) | .tag_name").split():
+        if re.fullmatch(r"v\d+\.\d+\.\d+", tag): yield tag, f"OpenVADL {tag[1:]}", gh("api", f"repos/{OPENVADL}/commits/{tag}", "--jq", ".sha").strip()
 
-wanted = [dict(version=v, title=t, commit=c, processor=p) for v, t, c in versions() for p in PROCESSORS]
+# 0.1.0 has no AArch64, 0.2.0 crashes while generating it, and the code that 0.3.0 generates does not compile
+ONLY_RISCV = "v0.1.0", "v0.2.0", "v0.3.0"
+wanted = [dict(version=v, title=t, commit=c, processor=p) for v, t, c in versions() for p in PROCESSORS if p == "riscv64" or v not in ONLY_RISCV]
 json.dump(wanted, open("wanted.json", "w"), indent=1)
 
 old = {(e["version"], e["processor"]): e for e in published()}

@@ -1,17 +1,18 @@
 # OpenVADL compilers
 
 Every hour, this repository looks for new commits in [OpenVADL](https://github.com/OpenVADL/openvadl)'s master branch and in
-its open pull requests, and builds the `llc` that OpenVADL generates for RISC-V 64 and AArch64.
+its open pull requests, and builds the `llc` that OpenVADL generates for RISC-V 64 and AArch64. OpenVADL's releases are included too.
 The results are in the release [builds](../../releases/tag/builds). This is not part of the OpenVADL project.
 
 | File | What it does |
 |---|---|
 | `plan.py` | finds out what is missing |
-| `build.sh` | generates the compiler and builds it with LLVM 19.1.7 |
+| `build.sh` | generates the compiler and builds it with the LLVM version it is made for (19.1.7, for OpenVADL 0.1.0 17.0.6) |
 | `publish.py` | updates the release and its list `index.json` |
 
 - Only pull requests that change the compiler generator (`lcb`, `gcb`) are built, and only from OpenVADL's own repository, not from forks.
 - A pull request is built as it is, without merging master into it first.
+- The releases before 0.4.0 are only there for RISC-V: 0.1.0 has no AArch64, and the later two cannot be built for it.
 - If a commit cannot be built, the last working compiler stays, and the release says so. The next two hours try it again.
   GitHub sends no notification about it, and the run counts as successful. The failed job in it is still marked.
   To try even more often: Actions, "Build compilers",
